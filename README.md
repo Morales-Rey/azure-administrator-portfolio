@@ -34,10 +34,7 @@ sensibles. Los nombres y datos utilizados son educativos.
 
 ## Autor
 
-**Tu nombre**
-
-- LinkedIn: agrega aquí tu enlace
-- GitHub: agrega aquí tu enlace
+**Luis Rey Morales Parra**
 
 ## Aviso
 
