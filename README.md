@@ -13,19 +13,21 @@ Estos proyectos demuestran habilidades prácticas en:
 - Redes virtuales.
 - Supervisión.
 - Respaldo y recuperación.
+- Azure Portal.
 - Azure CLI.
 - PowerShell.
-- Bicep.
+
 
 ## Proyectos
 
 | Proyecto | Estado | Tecnologías |
 |---|---|---|
-| [Azure Governance Baseline](./01-governance-baseline/) | Completado | Resource Groups, Tags, Policy, Locks, Cost Management |
-| Almacenamiento privado | Planificado | Storage, RBAC, Private Endpoint |
+| [Azure Governance Baseline](./01-governance-baseline/) | Completado manualmente | Resource Groups, Tags, Policy, Locks, Cost Management |
+| [Almacenamiento privado](./02-secure-storage/) | Planificado | Storage, RBAC, Private Endpoint |
 | Red hub-and-spoke | Planificado | VNet, NSG, Peering, DNS |
 | Cómputo de alta disponibilidad | Planificado | VM, VMSS, Load Balancer |
 | Monitorización y recuperación | Planificado | Monitor, Log Analytics, Backup |
+
 
 ## Seguridad
 
@@ -34,7 +36,10 @@ sensibles. Los nombres y datos utilizados son educativos.
 
 ## Autor
 
-**Luis Rey Morales Parra**
+**Morales-Rey**
+
+- GitHub: [Morales-Rey](https://github.com/Morales-Rey)
+
 
 ## Aviso
 
