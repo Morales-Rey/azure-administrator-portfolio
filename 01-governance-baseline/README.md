@@ -1,161 +1,104 @@
-# Azure Governance Baseline
+# Gobernanza de Azure con Terraform
 
-## Descripción
+Adopté con Terraform una configuración de gobernanza que ya existía en
+Azure y la protegí contra borrados accidentales. Después resolví un cambio
+no autorizado, simulado por mí, usando el código como referencia.
 
-Este proyecto implementa controles básicos de gobernanza en una
-suscripción de Microsoft Azure.
+> Laboratorio personal en una suscripción propia de Azure.
 
-El escenario representa una organización que necesita separar sus
-entornos de desarrollo y producción, clasificar sus recursos mediante
-etiquetas, evitar eliminaciones accidentales y exigir estándares
-mínimos mediante Azure Policy.
+## Resultados
 
-## Objetivos
-
-- Separar los entornos de desarrollo y producción.
-- Aplicar una convención de etiquetas.
-- Evitar la eliminación accidental de producción.
-- Exigir la etiqueta `Environment` en los grupos de recursos.
-- Supervisar costos mediante un presupuesto.
-- Validar el funcionamiento de los controles.
+- 6 recursos existentes ahora se administran con Terraform.
+- Producción protegida con un bloqueo en Azure y `prevent_destroy`.
+- Dos directivas activas durante todo el proceso.
+- Cambio manual detectado, rastreado y corregido (INC-0101).
 
 ## Arquitectura
 
 ```mermaid
 flowchart TD
-    A[Suscripción Azure] --> B[Presupuesto y alertas]
-    A --> C[Azure Policy]
-    A --> D[rg-az104-governance-dev]
-    A --> E[rg-az104-governance-prod]
-    C --> F[Exigir etiqueta Environment]
-    E --> G[Bloqueo CanNotDelete]
+    T[Código Terraform] --> S[Suscripción de Azure]
+    S --> B[Presupuesto de 5 USD con 3 alertas]
+    S --> P[Azure Policy: exige etiqueta Environment]
+    S --> U[Azure Policy: limita regiones]
+    S --> D[rg-az104-governance-dev]
+    S --> R[rg-az104-governance-prod]
+    R --> L[Bloqueo CanNotDelete]
 ```
 
-## Recursos configurados
+## Código
 
-| Recurso | Nombre | Finalidad |
-|---|---|---|
-| Grupo de recursos | `rg-az104-governance-dev` | Entorno de desarrollo |
-| Grupo de recursos | `rg-az104-governance-prod` | Entorno de producción |
-| Bloqueo | `lock-prevent-accidental-deletion` | Impedir eliminación accidental |
-| Policy Assignment | `pa-require-environment-tag-rg` | Exigir etiqueta `Environment` |
-| Presupuesto | `budget-az104-labs` | Supervisar costos del laboratorio |
+| Archivo | Contenido |
+|---|---|
+| `providers.tf` | Versiones y conexión con Azure |
+| `variables.tf` | Datos que cambian por entorno |
+| `main.tf` | Grupos de recursos, etiquetas y bloqueo |
+| `budget.tf` | Presupuesto y alertas |
+| `policy.tf` | Directivas de etiquetas y regiones |
+| `imports.tf` | Recursos existentes que se adoptaron |
 
-## Estrategia de etiquetas
+## Cómo se hizo
 
-| Etiqueta | Ejemplo | Finalidad |
-|---|---|---|
-| `Environment` | `Production` | Identificar el entorno |
-| `Project` | `AZ104-Portfolio` | Relacionar recursos con el proyecto |
-| `ManagedBy` | `Nombre` | Identificar al responsable |
+### 1. Probar los controles contra Terraform
 
-## Implementación
+La directiva rechazó un grupo de recursos sin etiqueta.
 
-### 1. Separación de entornos
+![Directiva rechaza el recurso](./capturas/terraform/01-policy-bloquea-terraform.png)
 
-Se crearon grupos de recursos independientes para desarrollo y
-producción.
+Con la etiqueta, el recurso se creó y después se eliminó.
 
-![Grupos de recursos](./02-resource-groups.png)
+![Recurso corregido](./capturas/terraform/02-prueba-corregida.png)
 
-### 2. Etiquetado
+### 2. Adoptar los recursos existentes
 
-Se agregaron etiquetas para identificar el entorno, el proyecto y el
-responsable.
+Declaré cada recurso en el código y lo vinculé con el que ya existía en Azure
+mediante bloques `import`. Al terminar, el código y Azure coincidían.
 
-![Etiquetas](./03-resource-group-tags.png)
+![Código y nube coinciden](./capturas/terraform/05-sin-cambios.png)
 
-### 3. Protección de producción
+## INC-0101: cambio no autorizado (simulado)
 
-Se configuró un bloqueo `CanNotDelete` sobre el grupo de producción.
+| Punto | Detalle |
+|---|---|
+| Síntoma | El entorno de desarrollo aparecía clasificado como producción y nadie había solicitado el cambio |
+| Revisión | `terraform plan` mostró una diferencia entre mi código y lo que había en Azure. El registro de actividad mostró la hora y la cuenta que hizo el cambio |
+| Causa raíz | La etiqueta `Environment` de `rg-az104-governance-dev` se cambió a mano en el portal, de `Development` a `Production` |
+| Solución | Ejecuté `terraform apply` para regresar la etiqueta al valor definido en el código |
+| Verificación | Volví a ejecutar `terraform plan` y respondió `No changes` |
+| Prevención | Aplicar mínimo privilegio con RBAC, para que solo ciertas personas puedan modificar etiquetas |
 
-![Bloqueo](./04-production-lock.png)
+![Diferencia detectada](./capturas/terraform/06-deriva-detectada.png)
 
-Al intentar eliminar el grupo, Azure rechazó la operación.
+![Autor del cambio](./capturas/terraform/07-registro-actividad.png)
 
-![Prueba del bloqueo](./05-lock-test-denied.png)
+![Corrección aplicada](./capturas/terraform/08-deriva-corregida.png)
 
-### 4. Aplicación de Azure Policy
+## Prueba del bloqueo
 
-Se asignó una directiva integrada para exigir la etiqueta
-`Environment` en todos los grupos de recursos.
+Intenté eliminar el grupo de producción desde la terminal y Azure lo rechazó.
 
-Una creación sin la etiqueta fue rechazada:
+![Eliminación rechazada](./capturas/terraform/09-bloqueo-cli.png)
 
-![Policy deniega recurso](./06-policy-deny-no-tag.png)
+## Decisiones
 
-Una creación con la etiqueta fue aceptada:
+- **Importar en vez de recrear:** no se interrumpe producción para cambiar
+  la herramienta que la administra.
+- **Inventario antes de escribir código:** el valor de la etiqueta `Project` no coincidía con mi documentación y había una segunda directiva sin
+  documentar.
+- **`prevent_destroy` en producción:** Terraform rechaza cualquier plan que
+  intente borrar el grupo o su bloqueo. No protege contra borrados desde el
+  portal; de eso se encarga el bloqueo `CanNotDelete`.
+- **Datos privados fuera del repositorio:** `.gitignore` excluye el estado y
+  los valores reales. Solo se publica una plantilla con datos falsos.
 
-![Policy acepta recurso](./07-policy-allows-tagged-rg.png)
+## Limitaciones
 
-### 5. Control de costos
+- El estado de Terraform es local. En un equipo de trabajo debe estar en
+  un almacenamiento remoto con bloqueo.
+- El presupuesto avisa, pero no detiene el gasto.
 
-Se configuró un presupuesto mensual con alertas de costo.
+## Estado inicial
 
-![Presupuesto](./01-budget.png)
-
-> Un presupuesto genera notificaciones, pero no detiene automáticamente
-> el consumo ni elimina los recursos.
-
-## Pruebas realizadas
-
-| Prueba | Resultado esperado | Resultado |
-|---|---|---|
-| Crear un grupo sin `Environment` | Operación denegada | Correcto |
-| Crear un grupo con `Environment` | Operación permitida | Correcto |
-| Eliminar producción con bloqueo | Operación denegada | Correcto |
-| Consultar cumplimiento de Policy | Mostrar estado de cumplimiento | Correcto |
-
-## Problemas encontrados
-
-La asignación de Azure Policy no se aplicó inmediatamente. Fue necesario
-esperar a que Azure propagara y evaluara la asignación antes de repetir
-la prueba.
-
-## Decisiones de diseño
-
-- Se separaron desarrollo y producción para administrar cada entorno de forma independiente.
-- Se utilizó Azure Policy para que el etiquetado no dependiera solamente de procesos manuales.
-- Se aplicó un bloqueo a producción para reducir el riesgo de eliminación accidental.
-- Se configuró un presupuesto antes de realizar laboratorios adicionales.
-
-## Seguridad
-
-Este repositorio no contiene:
-
-- Credenciales.
-- Contraseñas.
-- Claves de acceso.
-- Tokens.
-- Identificadores completos de suscripción.
-- Información de facturación.
-
-## Costos
-
-Los controles de gobernanza utilizados en este laboratorio no requieren
-máquinas virtuales. El presupuesto solo genera alertas y no detiene
-automáticamente los gastos.
-
-## Habilidades demostradas
-
-- Azure Resource Groups
-- Azure Tags
-- Azure Policy
-- Resource Locks
-- Cost Management
-- Gobernanza de Azure
-- Pruebas de cumplimiento
-- Documentación técnica
-
-## Referencias
-
-- [Azure Policy](https://learn.microsoft.com/azure/governance/policy/)
-- [Bloqueos de recursos](https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources)
-- [Etiquetas de Azure](https://learn.microsoft.com/azure/azure-resource-manager/management/tag-resources)
-- [Presupuestos de Azure](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
-
-## Aviso
-
-Este es un proyecto educativo independiente. No es un producto oficial
-de Microsoft ni contiene preguntas o materiales confidenciales de
-certificación.
+La primera versión se hizo en el portal y está documentada en
+[capturas/portal](./capturas/portal/). Después se recreó con Bicep, y esa
+versión es la que se adoptó con Terraform.

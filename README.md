@@ -15,14 +15,13 @@ Estos proyectos demuestran habilidades prácticas en:
 - Respaldo y recuperación.
 - Azure Portal.
 - Azure CLI.
-- PowerShell.
 
 
 ## Proyectos
 
 | Proyecto | Estado | Tecnologías |
 |---|---|---|
-| [Azure Governance Baseline](./01-governance-baseline/) | Completado manualmente | Resource Groups, Tags, Policy, Locks, Cost Management |
+| [Gobernanza con Terraform](./01-governance-baseline/) | Completado | Terraform, Azure Policy, Resource Locks, Cost Management, Azure CLI |
 | [Almacenamiento privado](./02-secure-storage/) | Planificado | Storage, RBAC, Private Endpoint |
 | Red hub-and-spoke | Planificado | VNet, NSG, Peering, DNS |
 | Cómputo de alta disponibilidad | Planificado | VM, VMSS, Load Balancer |
