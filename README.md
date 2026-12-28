@@ -5,7 +5,7 @@ alineados con las habilidades evaluadas en AZ-104.
 
 ## Sobre este portafolio
 
-Estos proyectos demuestran habilidades prácticas en:
+Áreas que cubre este portafolio, terminadas y planificadas:
 
 - Identidad y gobernanza.
 - Almacenamiento.
@@ -22,8 +22,8 @@ Estos proyectos demuestran habilidades prácticas en:
 | Proyecto | Estado | Tecnologías |
 |---|---|---|
 | [Gobernanza con Terraform](./01-governance-baseline/) | Completado | Terraform, Azure Policy, Resource Locks, Cost Management, Azure CLI |
-| [Almacenamiento privado](./02-secure-storage/) | Planificado | Storage, RBAC, Private Endpoint |
-| Red hub-and-spoke | Planificado | VNet, NSG, Peering, DNS |
+| [Red hub-and-spoke](./02-hub-spoke-network/) | Completado | Terraform, VNet, Peering, UDR, NSG, NVA Linux, Network Watcher |
+| Almacenamiento privado | Planificado | Storage, RBAC, Private Endpoint |
 | Cómputo de alta disponibilidad | Planificado | VM, VMSS, Load Balancer |
 | Monitorización y recuperación | Planificado | Monitor, Log Analytics, Backup |
 

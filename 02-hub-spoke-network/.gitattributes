@@ -1,0 +1,2 @@
+# Linux necesita saltos de linea LF en estos archivos
+*.yaml text eol=lf

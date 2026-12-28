@@ -9,3 +9,6 @@ tfplan
 # Valores privados
 *.tfvars
 *.env
+# SSH del laboratorio de red
+ssh_config
+known_hosts_lab

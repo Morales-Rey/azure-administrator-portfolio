@@ -1,0 +1,22 @@
+#cloud-config
+write_files:
+  - path: /srv/datos/index.html
+    content: |
+      Respuesta desde vm-datos
+  - path: /etc/systemd/system/datos.service
+    content: |
+      [Unit]
+      Description=Servicio de prueba del spoke de datos
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      DynamicUser=yes
+      ExecStart=/usr/bin/python3 -m http.server 8080 --directory /srv/datos
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now datos.service

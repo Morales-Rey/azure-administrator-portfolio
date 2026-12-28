@@ -1,0 +1,30 @@
+#cloud-config
+write_files:
+  - path: /etc/sysctl.d/99-nva.conf
+    content: |
+      net.ipv4.ip_forward = 1
+  - path: /etc/nftables.conf
+    content: |
+      flush ruleset
+
+      table inet filtro {
+        chain forward {
+          type filter hook forward priority filter; policy drop;
+          ct state established,related accept
+          ip saddr 10.21.0.0/24 ip daddr 10.22.0.0/24 tcp dport 8080 accept
+          ip saddr { 10.21.0.0/24, 10.22.0.0/24 } ip daddr 10.0.0.0/8 counter log prefix "NVA-DENY " drop
+          ip saddr { 10.21.0.0/24, 10.22.0.0/24 } tcp dport { 80, 443 } accept
+          counter log prefix "NVA-DENY "
+        }
+      }
+
+      table ip salida {
+        chain postrouting {
+          type nat hook postrouting priority srcnat; policy accept;
+          ip saddr { 10.21.0.0/24, 10.22.0.0/24 } ip daddr != 10.0.0.0/8 masquerade
+        }
+      }
+runcmd:
+  - sysctl --system
+  - systemctl enable nftables
+  - systemctl restart nftables
